@@ -1,0 +1,273 @@
+{
+  "name": "Email Sender",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -704,
+        -16
+      ],
+      "id": "e25707dd-b7aa-433f-8911-3926ef2ef4d2",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ackzrBmHaiyLClGs",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "messageId": "={{ $json.id }}"
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -496,
+        -16
+      ],
+      "id": "989ec170-c416-4ecb-99ec-46e85fa0772d",
+      "name": "Get a message",
+      "webhookId": "c9e0911d-9a3a-4dfa-a7d0-d0dbb9e9327c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ackzrBmHaiyLClGs",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an expert email analyst with 15 years of experience in summarizing and categorizing emails.\nYour task is to analyze an email and return the following:\n\nRead the Subject from: {{ $json.Subject }}\n\nSummarize the email body (given in snippet format): {{ $json.snippet }}\n\nWrite a short 2–3 line human-style explanation of what the email is about.\n\nClassify the importance of the message using one of the following labels:\n\nImportant\n\nModerate\n\nNot Urgent\n\nThink carefully and write like a professional who handles high-priority communications.\nBe clear, concise, and human in tone.",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        -272,
+        -32
+      ],
+      "id": "799cfdb6-9641-484d-ade4-b9c142615af8",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -272,
+        160
+      ],
+      "id": "71db0f1e-49ea-4fc0-aaaf-6b377eed645f",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "6eeS5eByTJxiMHyz",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"subject\": \"The subject of the email\",\n  \"summary\": \"Summarized 1–2 line version of the email body\",\n  \"description\": \"2–3 lines giving more context in natural language\",\n  \"importance\": \"Important | Moderate | Not Urgent\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -80,
+        192
+      ],
+      "id": "ed403f79-2e7b-439a-afe8-67975e83dfcc",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ef1a6905-872a-49e7-a151-a5fa68d01d1e",
+              "leftValue": "={{ $json.output.importance }}",
+              "rightValue": "Important",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        80,
+        -32
+      ],
+      "id": "61db9e62-10fe-44bb-bfed-6547576d316b",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "from": "+14155238886",
+        "to": "+917702212780",
+        "toWhatsapp": true,
+        "message": "={{ $json.output.description }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        464,
+        -128
+      ],
+      "id": "f313e570-f77d-43af-be82-dfafa8b9e534",
+      "name": "Send an SMS/MMS/WhatsApp message",
+      "credentials": {
+        "twilioApi": {
+          "id": "CbkX5YteT3wbVnys",
+          "name": "Twilio account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "bhargavvangapandu6@gmail.com",
+        "subject": "={{ $json.output.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.output.summary }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        464,
+        112
+      ],
+      "id": "cec9a533-ce71-4b15-ac0f-99dff9b2c4ed",
+      "name": "Send a message",
+      "webhookId": "37e0bcda-67cc-4825-ae38-c840c92974a0",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ackzrBmHaiyLClGs",
+          "name": "Gmail account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a message": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send an SMS/MMS/WhatsApp message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "dc82b148-daed-4561-bd2b-1d762c222ca9",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ed23d13a717f0ac05c0b9b1ffe9ab5f9f64f12b13d8d8c6bb6605c9795a00dbb"
+  },
+  "id": "EcuMQ44ALY5i4c8v",
+  "tags": []
+}
