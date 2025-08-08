@@ -1,0 +1,265 @@
+{
+  "name": "EmailLabelandReply",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -512,
+        -64
+      ],
+      "id": "d713a989-8f1d-4ce5-bd82-659a251ed014",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ackzrBmHaiyLClGs",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "messageId": "={{ $json.id }}"
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -304,
+        -64
+      ],
+      "id": "5e50261c-0cff-4d64-a7c9-49290815abee",
+      "name": "Get a message",
+      "webhookId": "5b744bd9-20fc-4657-9ff2-c08387ff01f2",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ackzrBmHaiyLClGs",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a email responding agent.\nBelow are the content of latest email I got.\nSubject:{{ $json.Subject }}\nBody:{{ $json.snippet }}\nyou have to do things \n1.specify the label based on the message \nuse the tool to get the all the labels and id mention and give me in correct maaner.\nLabel can be the \nAllotherstuff,\nJOBUpdate,\nWaste\nNot important.\n2.As a smart assistant please draft me a messge for me so that can reply to email.\n\n",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        -96,
+        -64
+      ],
+      "id": "4bd61a22-48a8-4fc9-8e36-984b4d2e8524",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -240,
+        192
+      ],
+      "id": "09d5af70-55e0-4191-88aa-6af98c1c1cfb",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "6eeS5eByTJxiMHyz",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n\t\"label\":\"doubt\",\n     \"reply\":\"Hey thank for you reaching me\",\n\"label_id\":\"12345\",\n  \"body\":\"This is message\",\n  \"subject\":\"This is message\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        208,
+        128
+      ],
+      "id": "4c0d1a70-3773-4099-aafc-f1c8034f6aff",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $('Get a message').item.json.id }}",
+        "labelIds": "={{ $json.output.label_id }}"
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        256,
+        -64
+      ],
+      "id": "8ad40da8-6b40-4ad3-bd16-3f4a565e223a",
+      "name": "Add label to message",
+      "webhookId": "3b334e2c-655d-471d-91e5-2ea75c40e4e0",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ackzrBmHaiyLClGs",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "label",
+        "returnAll": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Return_All', ``, 'boolean') }}"
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        32,
+        144
+      ],
+      "id": "dd189c96-85d0-45b8-963a-950811f856b3",
+      "name": "Get many labels in Gmail",
+      "webhookId": "53262919-b4a7-4918-a77c-7c4bb32c12ef",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ackzrBmHaiyLClGs",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "={{ $('AI Agent').item.json.output.subject }}",
+        "emailType": "html",
+        "message": "={{ $('AI Agent').item.json.output.reply }}",
+        "options": {
+          "threadId": "={{ $('Gmail Trigger').item.json.threadId }}"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        464,
+        -64
+      ],
+      "id": "7429449b-d805-44f0-990e-aa3b93f26f5d",
+      "name": "Create a draft",
+      "webhookId": "22ce8e2b-9aac-469e-a69f-ab0294b78084",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ackzrBmHaiyLClGs",
+          "name": "Gmail account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a message": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Add label to message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many labels in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add label to message": {
+      "main": [
+        [
+          {
+            "node": "Create a draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "c6c9e140-ab76-4af9-ae57-92210bdb2b8b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ed23d13a717f0ac05c0b9b1ffe9ab5f9f64f12b13d8d8c6bb6605c9795a00dbb"
+  },
+  "id": "b0Sz4yMKccFHVY4S",
+  "tags": []
+}
